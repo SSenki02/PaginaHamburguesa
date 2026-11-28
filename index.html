@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hamburguesas — Sistema de Gestión</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- =================================================================
+       PANTALLA DE INICIO DE SESIÓN
+       ================================================================= -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo large" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <path d="M6 15C6 9.5 11.4 6 18 6C24.6 6 30 9.5 30 15H6Z" fill="#FDE68A"/>
+            <circle cx="13" cy="10.5" r="1" fill="#B45309"/>
+            <circle cx="18" cy="9.5" r="1" fill="#B45309"/>
+            <circle cx="23" cy="11" r="1" fill="#B45309"/>
+            <path d="M5 18C7 16.5 9 19.5 11 18C13 16.5 15 19.5 17 18C19 16.5 21 19.5 23 18C25 16.5 27 19.5 31 18" stroke="#4ADE80" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="6" y="20.5" width="24" height="4.5" rx="2.25" fill="#78350F"/>
+            <path d="M7 26.5H29C29 28.8 26.8 30.5 24 30.5H12C9.2 30.5 7 28.8 7 26.5Z" fill="#FCD34D"/>
+          </svg>
+        </div>
+        <h1>Hamburguesas</h1>
+        <p>Inicia sesión según tu estación de trabajo</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="input-group" style="margin-bottom: 0.9rem;">
+          <label for="login-user">Usuario</label>
+          <input type="text" id="login-user" placeholder="Ej. cajero1 o cocinero1" required />
+        </div>
+        <div class="input-group" style="margin-bottom: 1.15rem;">
+          <label for="login-pass">Contraseña</label>
+          <input type="password" id="login-pass" placeholder="••••" required />
+        </div>
+        <button type="submit" class="btn-primary-warm full-width">Entrar al Sistema</button>
+      </form>
+
+      <div class="quick-demo-box">
+        <span>Acceso rápido de prueba:</span>
+        <div class="quick-demo-btns">
+          <button type="button" onclick="quickFillLogin('cajero1', '1234')">🧾 Cajero / Admin</button>
+          <button type="button" onclick="quickFillLogin('cocinero1', '1234')">🍳 Cocinero</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       APLICACIÓN PRINCIPAL (VISIBLE TRAS INICIAR SESIÓN)
+       ================================================================= -->
+  <div id="app-shell" style="display: none;">
+
+    <header class="topbar no-print">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
+            <path d="M6 15C6 9.5 11.4 6 18 6C24.6 6 30 9.5 30 15H6Z" fill="#FDE68A"/>
+            <circle cx="13" cy="10.5" r="1" fill="#B45309"/>
+            <circle cx="18" cy="9.5" r="1" fill="#B45309"/>
+            <circle cx="23" cy="11" r="1" fill="#B45309"/>
+            <path d="M5 18C7 16.5 9 19.5 11 18C13 16.5 15 19.5 17 18C19 16.5 21 19.5 23 18C25 16.5 27 19.5 31 18" stroke="#4ADE80" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="6" y="20.5" width="24" height="4.5" rx="2.25" fill="#78350F"/>
+            <path d="M7 26.5H29C29 28.8 26.8 30.5 24 30.5H12C9.2 30.5 7 28.8 7 26.5Z" fill="#FCD34D"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Hamburguesas</h1>
+          <span id="current-user-label">Sesión activa</span>
+        </div>
+      </div>
+
+      <nav class="role-tabs" id="role-tabs-nav" aria-label="Navegación por rol"></nav>
+
+      <button type="button" class="btn-ghost-danger" onclick="logout()">Cerrar Sesión</button>
+    </header>
+
+    <main class="container no-print">
+
+      <!-- ===============================================================
+           VISTA ADMINISTRADOR / CAJERO 1: PUNTO DE VENTA Y ÓRDENES ACTIVAS
+           =============================================================== -->
+      <section id="view-cashier" class="view-section">
+        <!-- BANNER DE NOTIFICACIÓN CUANDO COCINA TERMINA UN PEDIDO -->
+        <div id="ready-alert-banner" class="ready-alert-banner" style="display: none;">
+          <div>
+            <strong>🔔 ¡Pedido(s) listo(s) en cocina!</strong>
+            <span id="ready-alert-text">Tienes órdenes terminadas listas para entregar al cliente.</span>
+          </div>
+          <button type="button" class="btn-deliver-mini" onclick="document.getElementById('active-orders-box').scrollIntoView({behavior:'smooth'})">
+            Ver Órdenes Listas
+          </button>
+        </div>
+
+        <div class="admin-grid">
+          <div>
+            <div class="section-header">
+              <div>
+                <h2>Punto de Venta (Administrador / Cajero)</h2>
+                <p>Captura órdenes, registra nuevos productos y entrega pedidos terminados.</p>
+              </div>
+              <button type="button" class="btn-primary-warm" onclick="openNewProductModal()">
+                + Nuevo Producto
+              </button>
+            </div>
+
+            <div class="category-pills" id="category-filters" style="margin-bottom: 1.15rem;">
+              <button class="cat-pill active" data-cat="todos" onclick="filterCategory('todos')">Todos</button>
+              <button class="cat-pill" data-cat="hamburguesas" onclick="filterCategory('hamburguesas')">Hamburguesas</button>
+              <button class="cat-pill" data-cat="complementos" onclick="filterCategory('complementos')">Complementos</button>
+              <button class="cat-pill" data-cat="bebidas" onclick="filterCategory('bebidas')">Bebidas</button>
+              <button class="cat-pill" data-cat="postres" onclick="filterCategory('postres')">Postres</button>
+            </div>
+
+            <div class="products-grid" id="products-grid"></div>
+
+            <!-- LISTADO DE ÓRDENES PENDIENTES / EN PROCESO (RETIRA LAS ENTREGADAS) -->
+            <div class="registered-orders-box" id="active-orders-box">
+              <div class="registered-header">
+                <div>
+                  <h3>Órdenes Pendientes y Listas para Entrega</h3>
+                  <span class="sub-text">Al marcar como entregada, la orden se retira de este listado y pasa al Historial</span>
+                </div>
+                <span class="badge-total-orders" id="admin-total-orders">0 activas</span>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Folio</th>
+                      <th>Cliente / Mesa</th>
+                      <th>Artículos</th>
+                      <th>Total</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-orders-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARRITO Y CÁLCULO DE IMPORTES -->
+          <aside class="cart-card">
+            <div class="cart-header">
+              <div>
+                <h3>Orden Actual</h3>
+                <span class="folio-tag" id="next-folio-label">Siguiente Folio: #ORD-101</span>
+              </div>
+              <button class="btn-ghost-danger" onclick="clearCart()">Limpiar</button>
+            </div>
+
+            <div class="customer-inputs">
+              <div class="input-group">
+                <label for="customer-name">Nombre del Cliente</label>
+                <input type="text" id="customer-name" placeholder="Ej. Sofía Hernández" />
+              </div>
+              <div class="input-group">
+                <label for="order-type">Modalidad / Mesa</label>
+                <select id="order-type">
+                  <option value="Mesa 1">Mesa 1</option>
+                  <option value="Mesa 2">Mesa 2</option>
+                  <option value="Mesa 3">Mesa 3</option>
+                  <option value="Mesa 4">Mesa 4</option>
+                  <option value="Para Llevar">Para Llevar</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="cart-items-list" id="cart-items-list"></div>
+
+            <div class="totals-box">
+              <div class="total-row">
+                <span>Subtotal</span>
+                <span id="cart-subtotal">$0.00</span>
+              </div>
+              <div class="total-row">
+                <span>IVA (16%)</span>
+                <span id="cart-tax">$0.00</span>
+              </div>
+              <div class="total-row grand-total">
+                <span>Total a Pagar</span>
+                <span id="cart-total">$0.00</span>
+              </div>
+
+              <button class="btn-primary-warm full-width" id="btn-open-checkout" onclick="openCheckoutModal()" disabled>
+                Confirmar y Registrar Pago
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           VISTA ADMINISTRADOR / CAJERO 2: HISTORIAL, VENTAS POR DÍA Y PERIODO
+           =============================================================== -->
+      <section id="view-history" class="view-section">
+        <div class="section-header">
+          <div>
+            <h2>Historial de Ventas y Métricas</h2>
+            <p>Consulta ventas totales, ventas por día y ventas por periodo seleccionado.</p>
+          </div>
+          <button class="btn-secondary-warm" onclick="exportCSV()">Exportar Reporte CSV</button>
+        </div>
+
+        <!-- FILTRO POR PERIODO / DÍA -->
+        <div class="registered-orders-box filter-bar-box" style="margin-bottom: 1.5rem;">
+          <div class="date-filter-bar">
+            <div class="input-group">
+              <label for="filter-date-start">Desde (Fecha Inicio)</label>
+              <input type="date" id="filter-date-start" onchange="renderHistory()" />
+            </div>
+            <div class="input-group">
+              <label for="filter-date-end">Hasta (Fecha Fin)</label>
+              <input type="date" id="filter-date-end" onchange="renderHistory()" />
+            </div>
+            <div class="filter-quick-actions">
+              <button type="button" class="btn-secondary-warm" onclick="setFilterToday()">Solo Hoy</button>
+              <button type="button" class="btn-secondary-warm" onclick="clearDateFilters()">Ver Todo el Historial</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIs: VENTAS TOTALES, VENTAS POR DÍA, VENTAS POR PERIODO Y ENTREGADAS -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas Totales (Histórico)</span>
+            <strong class="kpi-value" id="kpi-total-all">$0.00</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas del Día (Hoy)</span>
+            <strong class="kpi-value" id="kpi-today-sales">$0.00</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas del Periodo Filtrado</span>
+            <strong class="kpi-value" id="kpi-period-sales">$0.00</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Órdenes Entregadas (Periodo)</span>
+            <strong class="kpi-value" id="kpi-delivered">0</strong>
+          </div>
+        </div>
+
+        <div class="registered-orders-box">
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th>Fecha y Hora</th>
+                  <th>Cliente / Modalidad</th>
+                  <th>Detalle de Productos</th>
+                  <th>Método Pago</th>
+                  <th>Total</th>
+                  <th>Estado</th>
+                  <th>Tickets</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           VISTA COCINERO 1: ESTACIÓN DE COCINA
+           =============================================================== -->
+      <section id="view-cook" class="view-section">
+        <div class="section-header">
+          <div>
+            <h2>Estación de Cocina</h2>
+            <p>Prepara las órdenes pendientes y notifica al administrador cuando estén listas.</p>
+          </div>
+          <div class="cook-status-banner">
+            <span>Comandas pendientes / en parrilla: <strong id="cook-active-banner">0</strong></span>
+          </div>
+        </div>
+
+        <div class="cook-grid" id="cook-grid"></div>
+      </section>
+
+      <!-- ===============================================================
+           VISTA COCINERO 2: INVENTARIO
+           =============================================================== -->
+      <section id="view-inventory" class="view-section">
+        <div class="section-header">
+          <div>
+            <h2>Inventario de Cocina y Productos</h2>
+            <p>Control de existencias disponibles e insumos por producto.</p>
+          </div>
+          <div class="cook-status-banner">
+            <span>Productos con stock bajo: <strong id="low-stock-count">0</strong></span>
+          </div>
+        </div>
+
+        <div class="registered-orders-box">
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Stock Mínimo</th>
+                  <th>Stock Actual</th>
+                  <th>Estado</th>
+                  <th>Ajustar Existencias</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: AGREGAR NUEVO PRODUCTO -->
+  <div class="modal-backdrop no-print" id="new-product-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Agregar Nuevo Producto al Menú</h3>
+        <button class="modal-close" onclick="closeModal('new-product-modal')">&times;</button>
+      </div>
+
+      <form id="new-product-form" onsubmit="saveNewProduct(event)">
+        <div class="input-group" style="margin-bottom: 0.75rem;">
+          <label for="prod-name">Nombre del Producto</label>
+          <input type="text" id="prod-name" placeholder="Ej. Hamburguesa Hawaiana" required />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="input-group">
+            <label for="prod-category">Categoría</label>
+            <select id="prod-category">
+              <option value="hamburguesas">Hamburguesas</option>
+              <option value="complementos">Complementos</option>
+              <option value="bebidas">Bebidas</option>
+              <option value="postres">Postres</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="prod-price">Precio de Venta (MXN)</label>
+            <input type="number" id="prod-price" step="0.50" min="1" placeholder="140.00" required />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="input-group">
+            <label for="prod-stock">Stock Inicial</label>
+            <input type="number" id="prod-stock" min="0" value="25" required />
+          </div>
+          <div class="input-group">
+            <label for="prod-min-stock">Alerta Stock Mínimo</label>
+            <input type="number" id="prod-min-stock" min="1" value="5" required />
+          </div>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 1rem;">
+          <label for="prod-desc">Descripción / Ingredientes</label>
+          <input type="text" id="prod-desc" placeholder="Carne de res, piña asada, queso manchego..." required />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary-warm" onclick="closeModal('new-product-modal')">Cancelar</button>
+          <button type="submit" class="btn-primary-warm">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COBRAR ORDEN -->
+  <div class="modal-backdrop no-print" id="checkout-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Confirmar y Registrar Pago</h3>
+        <button class="modal-close" onclick="closeModal('checkout-modal')">&times;</button>
+      </div>
+
+      <div class="checkout-summary">
+        <div class="summary-row"><span>Cliente:</span><strong id="chk-customer">—</strong></div>
+        <div class="summary-row"><span>Modalidad:</span><strong id="chk-type">—</strong></div>
+        <div class="summary-row total-highlight"><span>Total a Cobrar:</span><strong id="chk-total">$0.00</strong></div>
+      </div>
+
+      <div class="payment-methods">
+        <button class="pay-method-btn active" data-method="Efectivo" onclick="selectPaymentMethod('Efectivo')">💵 Efectivo</button>
+        <button class="pay-method-btn" data-method="Tarjeta" onclick="selectPaymentMethod('Tarjeta')">💳 Tarjeta</button>
+      </div>
+
+      <div id="cash-section" class="cash-section">
+        <label for="cash-received">Monto Recibido (MXN)</label>
+        <input type="number" id="cash-received" step="0.50" oninput="calculateChange()" />
+        <div class="quick-bills">
+          <button type="button" onclick="setCashExact()">Exacto</button>
+          <button type="button" onclick="setCashAmount(100)">$100</button>
+          <button type="button" onclick="setCashAmount(200)">$200</button>
+          <button type="button" onclick="setCashAmount(500)">$500</button>
+        </div>
+        <div class="change-display">
+          <span>Cambio a devolver:</span>
+          <strong id="cash-change">$0.00</strong>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary-warm" onclick="closeModal('checkout-modal')">Cancelar</button>
+        <button class="btn-primary-warm" id="btn-confirm-payment" onclick="processPayment()">
+          Registrar Pago y Generar Tickets
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DOBLE TICKET -->
+  <div class="modal-backdrop" id="tickets-modal">
+    <div class="modal-box modal-tickets">
+      <div class="modal-header no-print">
+        <div>
+          <h3>Tickets Generados</h3>
+          <p class="sub-text">La comanda fue enviada automáticamente a la Estación de Cocina.</p>
+        </div>
+        <button class="modal-close" onclick="closeModal('tickets-modal')">&times;</button>
+      </div>
+
+      <div class="tickets-pair">
+        <div class="receipt-paper">
+          <div class="receipt-badge">TICKET DEL CLIENTE</div>
+          <div class="receipt-brand">
+            <h4>HAMBURGUESAS</h4>
+            <p>Comprobante de Compra</p>
+          </div>
+          <div class="receipt-meta" id="ticket-client-meta"></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-items" id="ticket-client-items"></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-totals" id="ticket-client-totals"></div>
+          <p class="receipt-foot">¡Gracias por tu preferencia!<br/>Conserva este ticket para recoger tu orden.</p>
+        </div>
+
+        <div class="receipt-paper supervisor-copy">
+          <div class="receipt-badge badge-sup">COMANDA DE COCINA</div>
+          <div class="receipt-brand">
+            <h4>HAMBURGUESAS — COCINA</h4>
+            <p>Control de Preparación</p>
+          </div>
+          <div class="receipt-meta" id="ticket-sup-meta"></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-items" id="ticket-sup-items"></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-totals" id="ticket-sup-totals"></div>
+          <p class="receipt-foot">Verificar notas especiales antes de preparar.</p>
+        </div>
+      </div>
+
+      <div class="modal-footer no-print">
+        <button class="btn-secondary-warm" onclick="closeModal('tickets-modal')">Cerrar</button>
+        <button class="btn-primary-warm" onclick="window.print()">🖨️ Imprimir Ambos Tickets</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container no-print" id="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
